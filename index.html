@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sky to Space: Breaking the Horizon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --neon-blue: #00d4ff;
+            --neon-glow: rgba(0, 212, 255, 0.4);
+            --silver: #c0c8d4;
+            --white: #ffffff;
+            --dark-bg: #0a0e17;
+            --card-bg: rgba(15, 23, 42, 0.8);
+            --gradient-accent: linear-gradient(135deg, #00d4ff 0%, #0066ff 50%, #7b2dff 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark-bg);
+            color: var(--white);
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--dark-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 4px; }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(20px);
+            background: rgba(10, 14, 23, 0.7);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .nav.scrolled {
+            padding: 12px 40px;
+            background: rgba(10, 14, 23, 0.95);
+        }
+
+        .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            background: var(--gradient-accent);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--silver);
+            text-decoration: none;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--neon-blue);
+            transition: width 0.3s;
+        }
+
+        .nav-links a:hover { color: var(--neon-blue); }
+        .nav-links a:hover::after { width: 100%; }
+
+        /* Hero Section */
+        #hero {
+            position: relative;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #hero-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 900px;
+            padding: 0 20px;
+        }
+
+        .hero-subtitle {
+            font-size: 1rem;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 6px;
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.5s forwards;
+        }
+
+        .hero-title {
+            font-size: clamp(2.5rem, 8vw, 6rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 30px;
+            background: linear-gradient(to right, #ffffff, var(--neon-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.8s forwards;
+        }
+
+        .hero-desc {
+            font-size: 1.2rem;
+            color: var(--silver);
+            margin-bottom: 40px;
+            line-height: 1.8;
+            opacity: 0;
+            animation: fadeInUp 1s ease 1.1s forwards;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            padding: 16px 40px;
+            background: var(--gradient-accent);
+            color: var(--white);
+            text-decoration: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeInUp 1s ease 1.4s forwards;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .cta-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px var(--neon-glow);
+        }
+
+        .cta-btn:hover::before {
+            left: 100%;
+        }
+
+        /* Floating Elements */
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .floating-delay-1 { animation-delay: -2s; }
+        .floating-delay-2 { animation-delay: -4s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Section Base */
+        .section {
+            padding: 100px 40px;
+            position: relative;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .section-tag {
+            font-size: 0.8rem;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 900;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #ffffff, var(--silver));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section-desc {
+            max-width: 600px;
+            margin: 0 auto;
+            color: var(--silver);
+            line-height: 1.8;
+        }
+
+        /* Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(60px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Global Bridge Section */
+        #global-bridge {
+            background: linear-gradient(180deg, var(--dark-bg) 0%, #0d1220 100%);
+        }
+
+        .globe-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .world-map-svg {
+            width: 100%;
+            height: auto;
+        }
+
+        .map-node {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .map-node:hover {
+            filter: drop-shadow(0 0 10px var(--neon-blue));
+        }
+
+        .connection-line {
+            stroke: var(--neon-blue);
+            stroke-width: 1.5;
+            stroke-dasharray: 8, 4;
+            opacity: 0.4;
+            animation: dashMove 3s linear infinite;
+        }
+
+        @keyframes dashMove {
+            to { stroke-dashoffset: -24; }
+        }
+
+        .route-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin-top: 50px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--neon-blue);
+            box-shadow: 0 20px 40px rgba(0, 212, 255, 0.1);
+        }
+
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--neon-blue);
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: var(--silver);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Physics Section */
+        #physics {
+            background: linear-gradient(180deg, #0d1220 0%, var(--dark-bg) 100%);
+        }
+
+        .physics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .physics-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .physics-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.05) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .physics-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--neon-blue);
+            box-shadow: 0 25px 50px rgba(0, 212, 255, 0.15);
+        }
+
+        .physics-card:hover::before {
+            opacity: 1;
+        }
+
+        .physics-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .physics-icon svg {
+            width: 40px;
+            height: 40px;
+            fill: var(--neon-blue);
+        }
+
+        .physics-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--neon-blue);
+        }
+
+        .physics-card p {
+            color: var(--silver);
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        /* Timeline Section */
+        #timeline {
+            background: linear-gradient(180deg, var(--dark-bg) 0%, #0d1220 100%);
+        }
+
+        .timeline-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .timeline-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(to bottom, var(--neon-blue), transparent);
+            transform: translateX(-50%);
+        }
+
+        .timeline-item {
+            display: flex;
+            margin-bottom: 60px;
+            position: relative;
+        }
+
+        .timeline-item:nth-child(odd) {
+            flex-direction: row;
+        }
+
+        .timeline-item:nth-child(even) {
+            flex-direction: row-reverse;
+        }
+
+        .timeline-content {
+            width: calc(50% - 40px);
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s;
+        }
+
+        .timeline-content:hover {
+            transform: translateY(-5px);
+            border-color: var(--neon-blue);
+            box-shadow: 0 15px 35px rgba(0, 212, 255, 0.1);
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: 50%;
+            top: 30px;
+            width: 20px;
+            height: 20px;
+            background: var(--neon-blue);
+            border-radius: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 20px var(--neon-glow);
+        }
+
+        .timeline-year {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            color: var(--neon-blue);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .timeline-content h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .timeline-content p {
+            color: var(--silver);
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        /* Space Frontier */
+        #space {
+            background: linear-gradient(180deg, #0d1220 0%, #070a12 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .space-bg-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .space-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .space-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 20px;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s;
+        }
+
+        .space-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-accent);
+            transform: scaleX(0);
+            transition: transform 0.4s;
+        }
+
+        .space-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--neon-blue);
+            box-shadow: 0 25px 50px rgba(0, 212, 255, 0.15);
+        }
+
+        .space-card:hover::after {
+            transform: scaleX(1);
+        }
+
+        .space-icon {
+            width: 70px;
+            height: 70px;
+            margin-bottom: 20px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .space-icon svg {
+            width: 35px;
+            height: 35px;
+            fill: var(--neon-blue);
+        }
+
+        .space-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+        }
+
+        .space-card p {
+            color: var(--silver);
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .space-card .tag {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        /* Sustainability */
+        #sustainability {
+            background: linear-gradient(180deg, #070a12 0%, var(--dark-bg) 100%);
+        }
+
+        .sustain-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .sustain-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 20px;
+            padding: 35px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s;
+            position: relative;
+        }
+
+        .sustain-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: var(--neon-blue);
+            box-shadow: 0 20px 40px rgba(0, 212, 255, 0.1);
+        }
+
+        .sustain-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .sustain-icon svg {
+            width: 30px;
+            height: 30px;
+            fill: #00d4ff;
+        }
+
+        .sustain-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            color: var(--white);
+        }
+
+        .sustain-card p {
+            color: var(--silver);
+            font-size: 0.9rem;
+            line-height: 1.7;
+        }
+
+        .progress-ring {
+            width: 60px;
+            height: 60px;
+            margin: 20px auto 0;
+            position: relative;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring .bg {
+            stroke: rgba(0, 212, 255, 0.1);
+        }
+
+        .progress-ring .fg {
+            stroke: var(--neon-blue);
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: var(--neon-blue);
+        }
+
+        /* Footer */
+        footer {
+            background: #050810;
+            padding: 80px 40px 40px;
+            position: relative;
+            border-top: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-col h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--neon-blue);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .footer-col p, .footer-col a {
+            color: var(--silver);
+            font-size: 0.9rem;
+            line-height: 2;
+            text-decoration: none;
+            display: block;
+            transition: color 0.3s;
+        }
+
+        .footer-col a:hover {
+            color: var(--neon-blue);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .social-link {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .social-link:hover {
+            background: var(--neon-blue);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px var(--neon-glow);
+        }
+
+        .social-link svg {
+            width: 18px;
+            height: 18px;
+            fill: var(--white);
+        }
+
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 50px auto 0;
+            padding-top: 30px;
+            border-top: 1px solid rgba(0, 212, 255, 0.1);
+            text-align: center;
+            color: var(--silver);
+            font-size: 0.85rem;
+        }
+
+        /* Scroll Indicator */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            animation: fadeInUp 1s ease 1.8s forwards;
+        }
+
+        .scroll-indicator span {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--silver);
+            margin-bottom: 10px;
+        }
+
+        .scroll-arrow {
+            width: 20px;
+            height: 30px;
+            border: 2px solid var(--neon-blue);
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .scroll-arrow::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            width: 4px;
+            height: 8px;
+            background: var(--neon-blue);
+            border-radius: 2px;
+            transform: translateX(-50%);
+            animation: scrollBounce 2s ease infinite;
+        }
+
+        @keyframes scrollBounce {
+            0%, 100% { top: 5px; opacity: 1; }
+            50% { top: 15px; opacity: 0.3; }
+        }
+
+        /* Glow Orbs */
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .glow-orb-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--neon-blue);
+            top: 10%;
+            left: -10%;
+        }
+
+        .glow-orb-2 {
+            width: 300px;
+            height: 300px;
+            background: #7b2dff;
+            bottom: 20%;
+            right: -5%;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .section { padding: 60px 20px; }
+            .timeline-line { left: 20px; }
+            .timeline-dot { left: 20px; }
+            .timeline-item, .timeline-item:nth-child(even) { flex-direction: row; }
+            .timeline-content { width: calc(100% - 60px); margin-left: 50px; }
+            .hero-title { font-size: clamp(2rem, 10vw, 3.5rem); }
+            footer { padding: 60px 20px 30px; }
+        }
+
+        /* Parallax BG */
+        .parallax-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(ellipse at 20% 50%, rgba(0, 212, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(123, 45, 255, 0.03) 0%, transparent 50%);
+            z-index: 0;
+        }
+
+        /* Animated Background Grid */
+        .grid-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Typing Effect */
+        .typing-cursor {
+            display: inline-block;
+            width: 3px;
+            height: 1em;
+            background: var(--neon-blue);
+            margin-left: 4px;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav" id="navbar">
+        <div class="nav-logo">AERO·SPACE</div>
+        <ul class="nav-links">
+            <li><a href="#global-bridge">Global Bridge</a></li>
+            <li><a href="#physics">Physics</a></li>
+            <li><a href="#timeline">Timeline</a></li>
+            <li><a href="#space">Space</a></li>
+            <li><a href="#sustainability">Eco</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="hero">
+        <canvas id="hero-canvas"></canvas>
+        <div class="hero-content">
+            <p class="hero-subtitle">Interactive Guide to Aviation & Beyond</p>
+            <h1 class="hero-title">Breaking the<br>Horizon</h1>
+            <p class="hero-desc">From the Wright Brothers' first flight to interplanetary colonization — explore the past, present, and future of human flight.</p>
+            <a href="#global-bridge" class="cta-btn">Explore the Timeline</a>
+        </div>
+        <div class="scroll-indicator">
+            <span>Scroll to explore</span>
+            <div class="scroll-arrow"></div>
+        </div>
+    </section>
+
+    <!-- Global Bridge Section -->
+    <section id="global-bridge" class="section">
+        <div class="parallax-bg"></div>
+        <div class="glow-orb glow-orb-1"></div>
+        <div class="section-header reveal">
+            <p class="section-tag">Connectivity</p>
+            <h2 class="section-title">The Global Bridge</h2>
+            <p class="section-desc">Aviation connects continents, cultures, and economies. Over 100,000 flights traverse the skies daily.</p>
+        </div>
+        
+        <div class="globe-container reveal">
+            <svg viewBox="0 0 1000 500" class="world-map-svg">
+                <!-- Simplified World Map Outlines -->
+                <defs>
+                    <radialGradient id="mapGlow">
+                        <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.8"/>
+                        <stop offset="100%" stop-color="#00d4ff" stop-opacity="0"/>
+                    </radialGradient>
+                    <filter id="glow">
+                        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+                
+                <!-- North America -->
+                <path d="M180,140 Q200,100 260,110 Q280,120 270,150 Q260,180 230,190 Q200,200 180,170 Z" fill="rgba(0,212,255,0.15)" stroke="var(--neon-blue)" stroke-width="1" opacity="0.6"/>
+                <!-- South America -->
+                <path d="M280,260 Q300,240 320,280 Q330,320 310,370 Q290,400 270,370 Q250,320 260,280 Z" fill="rgba(0,212,255,0.15)" stroke="var(--neon-blue)" stroke-width="1" opacity="0.6"/>
+                <!-- Europe -->
+                <path d="M460,110 Q480,90 510,100 Q520,120 500,140 Q480,150 460,140 Z" fill="rgba(0,212,255,0.15)" stroke="var(--neon-blue)" stroke-width="1" opacity="0.6"/>
+                <!-- Africa -->
+                <path d="M470,180 Q490,170 510,190 Q520,230 500,280 Q480,310 460,280 Q440,230 450,200 Z" fill="rgba(0,212,255,0.15)" stroke="var(--neon-blue)" stroke-width="1" opacity="0.6"/>
+                <!-- Asia -->
+                <path d="M540,100 Q580,80 660,100 Q700,120 710,160 Q680,200 620,210 Q560,200 540,160 Z" fill="rgba(0,212,255,0.15)" stroke="var(--neon-blue)" stroke-width="1" opacity="0.6"/>
+                <!-- Australia -->
+                <path d="M730,300 Q760,280 790,300 Q800,330 780,360 Q750,370 730,340 Z" fill="rgba(0,212,255,0.15)" stroke="var(--neon-blue)" stroke-width="1" opacity="0.6"/>
+                
+                <!-- Flight Routes -->
+                <path d="M220,145 Q350,80 480,120" class="connection-line" fill="none"/>
+                <path d="M480,120 Q600,60 700,130" class="connection-line" fill="none"/>
+                <path d="M220,145 Q300,200 290,300" class="connection-line" fill="none"/>
+                <path d="M700,130 Q750,250 770,320" class="connection-line" fill="none"/>
+                <path d="M480,120 Q500,200 490,240" class="connection-line" fill="none"/>
+                <path d="M540,150 Q650,180 730,180" class="connection-line" fill="none"/>
+                
+                <!-- City Nodes -->
+                <circle cx="220" cy="145" r="6" fill="var(--neon-blue)" filter="url(#glow)" class="map-node">
+                    <animate attributeName="r" values="6;8;6" dur="2s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="480" cy="120" r="6" fill="var(--neon-blue)" filter="url(#glow)" class="map-node">
+                    <animate attributeName="r" values="6;8;6" dur="2.5s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="700" cy="130" r="6" fill="var(--neon-blue)" filter="url(#glow)" class="map-node">
+                    <animate attributeName="r" values="6;8;6" dur="2.2s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="770" cy="320" r="6" fill="var(--neon-blue)" filter="url(#glow)" class="map-node">
+                    <animate attributeName="r" values="6;8;6" dur="2.7s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="290" cy="300" r="6" fill="var(--neon-blue)" filter="url(#glow)" class="map-node">
+                    <animate attributeName="r" values="6;8;6" dur="2.4s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="490" cy="240" r="6" fill="var(--neon-blue)" filter="url(#glow)" class="map-node">
+                    <animate attributeName="r" values="6;8;6" dur="2.6s" repeatCount="indefinite"/>
+                </circle>
+                
+                <!-- City Labels -->
+                <text x="220" y="165" text-anchor="middle" fill="var(--silver)" font-size="11" font-family="Inter">New York</text>
+                <text x="480" y="140" text-anchor="middle" fill="var(--silver)" font-size="11" font-family="Inter">London</text>
+                <text x="700" y="150" text-anchor="middle" fill="var(--silver)" font-size="11" font-family="Inter">Tokyo</text>
+                <text x="770" y="340" text-anchor="middle" fill="var(--silver)" font-size="11" font-family="Inter">Sydney</text>
+                <text x="290" y="320" text-anchor="middle" fill="var(--silver)" font-size="11" font-family="Inter">São Paulo</text>
+                <text x="490" y="260" text-anchor="middle" fill="var(--silver)" font-size="11" font-family="Inter">Nairobi</text>
+            </svg>
+        </div>
+
+        <div class="route-stats">
+            <div class="stat-card reveal">
+                <div class="stat-number" data-target="100000">0</div>
+                <div class="stat-label">Daily Flights</div>
+            </div>
+            <div class="stat-card reveal">
+                <div class="stat-number" data-target="4500">0</div>
+                <div class="stat-label">Airports Worldwide</div>
+            </div>
+            <div class="stat-card reveal">
+                <div class="stat-number" data-target="38">0</div>
+                <div class="stat-label">Billion Passengers/Year</div>
+            </div>
+            <div class="stat-card reveal">
+                <div class="stat-number" data-target="65">0</div>
+                <div class="stat-label">Million Tonnes Cargo</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Physics of Flight -->
+    <section id="physics" class="section">
+        <div class="grid-bg"></div>
+        <div class="glow-orb glow-orb-2"></div>
+        <div class="section-header reveal">
+            <p class="section-tag">Aerodynamics</p>
+            <h2 class="section-title">The Physics of Flight</h2>
+            <p class="section-desc">Four fundamental forces govern every aircraft in the sky. Understanding them is key to engineering the future.</p>
+        </div>
+
+        <div class="physics-grid">
+            <div class="physics-card reveal floating">
+                <div class="physics-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 2L4 8v12l8 4 8-4V8l-8-6zm0 3.5L17 9v8l-5 2.5L7 17V9l5-3.5z"/><path d="M8 14l4-3 4 3" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="11" r="1.5"/></svg>
+                </div>
+                <h3>Lift</h3>
+                <p>Generated by pressure differences above and below the wing. Bernoulli's principle and Newton's third law combine to keep aircraft airborne.</p>
+            </div>
+            <div class="physics-card reveal floating-delay-1">
+                <div class="physics-icon">
+                    <svg viewBox="0 0 24 24"><path d="M21 12h-8l3-3m-6 6h8l-3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M3 12h18" stroke="currentColor" stroke-width="1" stroke-dasharray="3,3"/></svg>
+                </div>
+                <h3>Thrust</h3>
+                <p>Produced by engines — turbofans, turbojets, or rockets. Thrust overcomes drag to propel aircraft forward at incredible speeds.</p>
+            </div>
+            <div class="physics-card reveal floating-delay-2">
+                <div class="physics-icon">
+                    <svg viewBox="0 0 24 24"><path d="M4 12h12m-4-4l4 4-4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12" stroke="currentColor" stroke-width="1" stroke-dasharray="3,3"/></svg>
+                </div>
+                <h3>Drag</h3>
+                <p>Aerodynamic resistance opposing forward motion. Engineers minimize drag through streamlined designs and advanced materials.</p>
+            </div>
+            <div class="physics-card reveal floating">
+                <div class="physics-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 20V4m0 0l-4 4m4-4l4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 20h8" stroke="currentColor" stroke-width="1"/></svg>
+                </div>
+                <h3>Weight</h3>
+                <p>Gravity's pull on the aircraft's mass. Lighter materials like carbon fiber and titanium help reduce weight while maintaining strength.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Timeline Section -->
+    <section id="timeline" class="section">
+        <div class="parallax-bg"></div>
+        <div class="section-header reveal">
+            <p class="section-tag">Evolution</p>
+            <h2 class="section-title">From Wings to Rockets</h2>
+            <p class="section-desc">A journey through the milestones that transformed human flight from a dream to a reality.</p>
+        </div>
+
+        <div class="timeline-container">
+            <div class="timeline-line"></div>
+            
+            <div class="timeline-item reveal">
+                <div class="timeline-content">
+                    <div class="timeline-year">1903</div>
+                    <h3>The Wright Brothers</h3>
+                    <p>Orville and Wilbur Wright achieved the first powered, controlled flight at Kitty Hawk — 120 feet that changed everything.</p>
+                </div>
+                <div class="timeline-dot"></div>
+            </div>
+
+            <div class="timeline-item reveal">
+                <div class="timeline-content">
+                    <div class="timeline-year">1927</div>
+                    <h3>Lindbergh Crosses Atlantic</h3>
+                    <p>Charles Lindbergh's solo transatlantic flight in the Spirit of St. Louis proved long-distance aviation was possible.</p>
+                </div>
+                <div class="timeline-dot"></div>
+            </div>
+
+            <div class="timeline-item reveal">
+                <div class="timeline-content">
+                    <div class="timeline-year">1947</div>
+                    <h3>Breaking the Sound Barrier</h3>
+                    <p>Chuck Yeager piloted the Bell X-1 past Mach 1, ushering in the supersonic age of aviation.</p>
+                </div>
+                <div class="timeline-dot"></div>
+            </div>
+
+            <div class="timeline-item reveal">
+                <div class="timeline-content">
+                    <div class="timeline-year">1969</div>
+                    <h3>First Supersonic Passenger Flight</h3>
+                    <p>The Concorde made its maiden flight, reducing transatlantic travel to under 3.5 hours at Mach 2.</p>
+                </div>
+                <div class="timeline-dot"></div>
+            </div>
+
+            <div class="timeline-item reveal">
+                <div class="timeline-content">
+                    <div class="timeline-year">1969</div>
+                    <h3>Apollo 11: To the Moon</h3>
+                    <p>Neil Armstrong and Buzz Aldrin became the first humans on the Moon — "one giant leap for mankind."</p>
+                </div>
+                <div class="timeline-dot"></div>
+            </div>
+
+            <div class="timeline-item reveal">
+                <div class="timeline-content">
+                    <div class="timeline-year">2020+</div>
+                    <h3>Modern Aerospace Era</h3>
+                    <p>Reusable rockets (SpaceX), commercial space tourism (Blue Origin), and Artemis missions pave the way to Mars.</p>
+                </div>
+                <div class="timeline-dot"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Space Frontier -->
+    <section id="space" class="section">
+        <div class="space-bg-particles" id="space-particles"></div>
+        <div class="section-header reveal" style="position: relative; z-index: 2;">
+            <p class="section-tag">Exploration</p>
+            <h2 class="section-title">The Space Frontier</h2>
+            <p class="section-desc">Humanity's next great adventure awaits beyond Earth's atmosphere. The cosmos is calling.</p>
+        </div>
+
+        <div class="space-grid">
+            <div class="space-card reveal">
+                <div class="space-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3"/><path d="M2 12h20M12 2v20" stroke="currentColor" stroke-width="0.5" opacity="0.5"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.3"/></svg>
+                </div>
+                <h3>Artemis Moon Base</h3>
+                <p>NASA's Artemis program aims to establish a permanent human presence on the Moon by 2028, serving as a stepping stone to Mars.</p>
+                <div><span class="tag">2028 Target</span><span class="tag">Lunar Gateway</span></div>
+            </div>
+
+            <div class="space-card reveal">
+                <div class="space-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="0.8" opacity="0.5"/><ellipse cx="12" cy="12" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.3"/></svg>
+                </div>
+                <h3>Mars Colonization</h3>
+                <p>SpaceX's Starship and NASA's plans aim to put humans on Mars within this decade, building the foundations of a multi-planetary species.</p>
+                <div><span class="tag">Starship</span><span class="tag">ISRU</span><span class="tag">Life Support</span></div>
+            </div>
+
+            <div class="space-card reveal">
+                <div class="space-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 2c3 4 4 8 4 10s-1 6-4 10c-3-4-4-8-4-10s1-6 4-10z" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+                </div>
+                <h3>Space Stations</h3>
+                <p>Commercial space stations (Axiom, Sierra Space) will replace the ISS, enabling continuous research and manufacturing in orbit.</p>
+                <div><span class="tag">Microgravity</span><span class="tag">Orbital Manufacturing</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sustainability -->
+    <section id="sustainability" class="section">
+        <div class="parallax-bg"></div>
+        <div class="section-header reveal">
+            <p class="section-tag">Green Aviation</p>
+            <h2 class="section-title">Sustainability in the Skies</h2>
+            <p class="section-desc">The aviation industry is racing to achieve net-zero emissions by 2050 through innovation and sustainable practices.</p>
+        </div>
+
+        <div class="sustain-grid">
+            <div class="sustain-card reveal">
+                <div class="sustain-icon">
+                    <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="currentColor"/></svg>
+                </div>
+                <h3>Electric Aviation</h3>
+                <p>Battery-electric and hybrid-electric propulsion systems for short-haul flights are in active development.</p>
+                <div class="progress-ring">
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <circle class="bg" cx="30" cy="30" r="25" fill="none" stroke-width="4"/>
+                        <circle class="fg" cx="30" cy="30" r="25" fill="none" stroke-width="4" stroke-dasharray="157" stroke-dashoffset="126"/>
+                    </svg>
+                    <span class="progress-text">20%</span>
+                </div>
+            </div>
+
+            <div class="sustain-card reveal">
+                <div class="sustain-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 12l2 2 4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/></svg>
+                </div>
+                <h3>Sustainable Fuel</h3>
+                <p>Sustainable Aviation Fuel (SAF) can reduce lifecycle emissions by up to 80% compared to conventional jet fuel.</p>
+                <div class="progress-ring">
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <circle class="bg" cx="30" cy="30" r="25" fill="none" stroke-width="4"/>
+                        <circle class="fg" cx="30" cy="30" r="25" fill="none" stroke-width="4" stroke-dasharray="157" stroke-dashoffset="94"/>
+                    </svg>
+                    <span class="progress-text">40%</span>
+                </div>
+            </div>
+
+            <div class="sustain-card reveal">
+                <div class="sustain-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 12h20M12 2a15 15 0 014 10 15 15 0 01-4 10 15 15 0 01-4-10A15 15 0 0112 2z" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+                </div>
+                <h3>Carbon Offset</h3>
+                <p>Airlines are investing in carbon capture, reforestation, and renewable energy projects to offset flight emissions.</p>
+                <div class="progress-ring">
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <circle class="bg" cx="30" cy="30" r="25" fill="none" stroke-width="4"/>
+                        <circle class="fg" cx="30" cy="30" r="25" fill="none" stroke-width="4" stroke-dasharray="157" stroke-dashoffset="63"/>
+                    </svg>
+                    <span class="progress-text">60%</span>
+                </div>
+            </div>
+
+            <div class="sustain-card reveal">
+                <div class="sustain-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7l3-7z" fill="currentColor"/></svg>
+                </div>
+                <h3>Hydrogen Power</h3>
+                <p>Hydrogen fuel cells produce only water vapor as exhaust. Airbus aims for a zero-emission hydrogen aircraft by 2035.</p>
+                <div class="progress-ring">
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <circle class="bg" cx="30" cy="30" r="25" fill="none" stroke-width="4"/>
+                        <circle class="fg" cx="30" cy="30" r="25" fill="none" stroke-width="4" stroke-dasharray="157" stroke-dashoffset="141"/>
+                    </svg>
+                    <span class="progress-text">10%</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4>Aero·Space</h4>
+                <p>Exploring the frontier of human flight — from Earth's atmosphere to the edge of the cosmos.</p>
+                <div class="social-links">
+                    <a href="#" class="social-link" aria-label="Twitter">
+                        <svg viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
+                    </a>
+                    <a href="#" class="social-link" aria-label="GitHub">
+                        <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                    </a>
+                    <a href="#" class="social-link" aria-label="LinkedIn">
+                        <svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>Navigation</h4>
+                <a href="#global-bridge">Global Bridge</a>
+                <a href="#physics">Physics of Flight</a>
+                <a href="#timeline">Timeline</a>
+                <a href="#space">Space Frontier</a>
+                <a href="#sustainability">Sustainability</a>
+            </div>
+            <div class="footer-col">
+                <h4>Resources</h4>
+                <a href="#">NASA Archives</a>
+                <a href="#">ESA Reports</a>
+                <a href="#">Aviation Week</a>
+                <a href="#">SpaceX Updates</a>
+                <a href="#">Research Papers</a>
+            </div>
+            <div class="footer-col">
+                <h4>Control Center</h4>
+                <p>📍 Houston, TX 77058</p>
+                <p>📧 mission@aerospace.io</p>
+                <p>📡 Freq: 121.500 MHz</p>
+                <p>🛰️ Uplink: Active</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2026 Aero·Space Initiative. All systems nominal. | Mission Control Status: <span style="color: var(--neon-blue);">● Online</span></p>
+        </div>
+    </footer>
+
+    <script>
+        // Three.js Hero Background
+        (function() {
+            const canvas = document.getElementById('hero-canvas');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Stars
+            const starsGeometry = new THREE.BufferGeometry();
+            const starsCount = 5000;
+            const starsPositions = new Float32Array(starsCount * 3);
+            const starsSizes = new Float32Array(starsCount);
+            const starsColors = new Float32Array(starsCount * 3);
+
+            for (let i = 0; i < starsCount; i++) {
+                const i3 = i * 3;
+                const radius = 5 + Math.random() * 50;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                starsPositions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+                starsPositions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+                starsPositions[i3 + 2] = radius * Math.cos(phi);
+                starsSizes[i] = Math.random() * 2 + 0.5;
+                
+                const colorChoice = Math.random();
+                if (colorChoice < 0.6) {
+                    starsColors[i3] = 1; starsColors[i3+1] = 1; starsColors[i3+2] = 1;
+                } else if (colorChoice < 0.8) {
+                    starsColors[i3] = 0; starsColors[i3+1] = 0.83; starsColors[i3+2] = 1;
+                } else {
+                    starsColors[i3] = 0.48; starsColors[i3+1] = 0.18; starsColors[i3+2] = 1;
+                }
+            }
+
+            starsGeometry.setAttribute('position', new THREE.BufferAttribute(starsPositions, 3));
+            starsGeometry.setAttribute('size', new THREE.BufferAttribute(starsSizes, 1));
+            starsGeometry.setAttribute('color', new THREE.BufferAttribute(starsColors, 3));
+
+            const starsMaterial = new THREE.PointsMaterial({
+                size: 0.08,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                sizeAttenuation: true
+            });
+
+            const stars = new THREE.Points(starsGeometry, starsMaterial);
+            scene.add(stars);
+
+            // Nebula particles
+            const nebulaGeo = new THREE.BufferGeometry();
+            const nebulaCount = 500;
+            const nebulaPos = new Float32Array(nebulaCount * 3);
+            const nebulaSizes = new Float32Array(nebulaCount);
+
+            for (let i = 0; i < nebulaCount; i++) {
+                const i3 = i * 3;
+                nebulaPos[i3] = (Math.random() - 0.5) * 30;
+                nebulaPos[i3 + 1] = (Math.random() - 0.5) * 30;
+                nebulaPos[i3 + 2] = (Math.random() - 0.5) * 20 - 10;
+                nebulaSizes[i] = Math.random() * 3 + 1;
+            }
+
+            nebulaGeo.setAttribute('position', new THREE.BufferAttribute(nebulaPos, 3));
+            nebulaGeo.setAttribute('size', new THREE.BufferAttribute(nebulaSizes, 1));
+
+            const nebulaMat = new THREE.PointsMaterial({
+                size: 0.3,
+                color: 0x00d4ff,
+                transparent: true,
+                opacity: 0.15,
+                sizeAttenuation: true
+            });
+
+            const nebula = new THREE.Points(nebulaGeo, nebulaMat);
+            scene.add(nebula);
+
+            camera.position.z = 5;
+
+            let mouseX = 0, mouseY = 0;
+            document.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            });
+
+            const clock = new THREE.Clock();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const elapsed = clock.getElapsedTime();
+
+                stars.rotation.y = elapsed * 0.02;
+                stars.rotation.x = elapsed * 0.01;
+                
+                nebula.rotation.y = elapsed * 0.015;
+                nebula.rotation.x = elapsed * 0.008;
+
+                camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.05;
+                camera.position.y += (-mouseY * 0.5 - camera.position.y) * 0.05;
+                camera.lookAt(scene.position);
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        })();
+
+        // Space Section Particles (2D Canvas)
+        (function() {
+            const container = document.getElementById('space-particles');
+            const cvs = document.createElement('canvas');
+            cvs.style.cssText = 'width:100%;height:100%;position:absolute;top:0;left:0;';
+            container.appendChild(cvs);
+            
+            const ctx = cvs.getContext('2d');
+            let w, h;
+            
+            function resize() {
+                const rect = container.getBoundingClientRect();
+                w = cvs.width = rect.width;
+                h = cvs.height = rect.height;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            const particles = [];
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    r: Math.random() * 1.5 + 0.5,
+                    dx: (Math.random() - 0.5) * 0.3,
+                    dy: (Math.random() - 0.5) * 0.3,
+                    opacity: Math.random() * 0.5 + 0.2
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+                particles.forEach(p => {
+                    p.x += p.dx;
+                    p.y += p.dy;
+                    if (p.x < 0) p.x = w;
+                    if (p.x > w) p.x = 0;
+                    if (p.y < 0) p.y = h;
+                    if (p.y > h) p.y = 0;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 212, 255, ${p.opacity})`;
+                    ctx.fill();
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        })();
+
+        // Scroll Reveal
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // Navbar scroll effect
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // Counter Animation
+        const counters = document.querySelectorAll('.stat-number');
+        const counterObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const target = parseInt(entry.target.getAttribute('data-target'));
+                    animateCounter(entry.target, target);
+                    counterObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        counters.forEach(c => counterObserver.observe(c));
+
+        function animateCounter(element, target) {
+            let current = 0;
+            const increment = target / 60;
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(timer);
+                }
+                if (target >= 1000) {
+                    element.textContent = Math.floor(current).toLocaleString();
+                } else {
+                    element.textContent = Math.floor(current) + (target === 38 ? 'B' : target === 65 ? 'M' : '');
+                }
+            }, 30);
+        }
+
+        // Smooth scroll for nav links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Parallax effect for glow orbs
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            document.querySelectorAll('.glow-orb').forEach(orb => {
+                const speed = 0.1;
+                orb.style.transform = `translateY(${scrolled * speed}px)`;
+            });
+        });
+    </script>
+</body>
+</html>
+
